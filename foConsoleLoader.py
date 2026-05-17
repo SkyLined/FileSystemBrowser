@@ -91,7 +91,7 @@ def foConsoleLoader():
       from mConsole import oConsole;
     except Exception as oException:
       print("Using stand-in oConsole (%s)!" % oException);
-      goConsole = oConsoleStandIn;
+      go0Console = oConsoleStandIn;
     else:
-      goConsole = oConsole;
-  return goConsole;
+      go0Console = oConsole;
+  return go0Console;
