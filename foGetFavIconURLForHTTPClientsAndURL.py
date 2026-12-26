@@ -1,15 +1,28 @@
 import re;
 
-from mHTTPConnection.mExceptions import cHTTPException;
-from mTCPIPConnection.mExceptions import cTCPIPException;
+from mHTTPClient import cClientException;
+from mHTTPConnection import cConnectionException;
+from mHTTPProtocol import cProtocolException;
+from mTCPIPConnection import cTCPIPException;
 try: # mSSL support is optional
-  from mSSL.mExceptions import cSSLException;
+  from mSSL import cSSLException;
 except ModuleNotFoundError as oException:
   if oException.args[0] != "No module named 'mSSL'":
     raise;
-  tcException = (cHTTPException, cTCPIPException);
+  tcException = (
+    cClientException,
+    cConnectionException,
+    cProtocolException,
+    cTCPIPException,
+  );
 else:
-  tcException = (cHTTPException, cTCPIPException, cSSLException);
+  tcException = (
+    cClientException,
+    cConnectionException,
+    cProtocolException,
+    cTCPIPException,
+    cSSLException,
+  );
 
 from foConsoleLoader import foConsoleLoader;
 oConsole = foConsoleLoader();
@@ -19,7 +32,7 @@ from mColorsAndChars import *;
 grFavIconLinkElement = re.compile(
   r'<link'
   r'(?:\s+\w+="[^"]+")*'
-  r'\s+rel="(?:shortcut )icon"'
+  r'\s+rel="(?:shortcut )?icon"'
   r'(?:\s+\w+="[^"]+")*'
   r'\s+href="([^"]+)"'
   r'\s*\/?>',
@@ -32,15 +45,15 @@ def foGetFavIconURLForHTTPClientsAndURL(aoHTTPClients, oURL):
     return None;
   for oHTTPClient in aoHTTPClients:
     # Load the page and see if there is a <link ... rel="icon" ... href="..."> element in it.
-    oProxyServerURL = oHTTPClient.foGetProxyServerURL();
+    oProxyServerURL = oHTTPClient.fo0GetProxyServerURLForURL(oURL);
     oConsole.fStatus(*(
       ["Requesting ", COLOR_INFO, str(oURL), COLOR_NORMAL] +
       ([" through ", COLOR_INFO, str(oProxyServerURL), COLOR_NORMAL] if oProxyServerURL else []) +
       [" to look for favicon..."]
     ));
     try:
-      oResponse = oHTTPClient.fozGetResponseForURL(oURL);
-    except tcExceptions as oException:
+      oResponse = oHTTPClient.fo0GetResponseForURL(oURL);
+    except tcException as oException:
       if gbDebug:
         oConsole.fOutput(
           COLOR_WARNING, CHAR_WARNING,
@@ -58,25 +71,26 @@ def foGetFavIconURLForHTTPClientsAndURL(aoHTTPClients, oURL):
     assert oResponse is not None, \
         "HTTP Response should not be None!"; # This can only happen if the client is stopping and we control the client and should not have stopped it.
     # See if there is a "/favicon.ico" on the server.
-    oFavIconLinkElementMatch = (
-      grFavIconLinkElement.search(oResponse.szData or "") if oResponse.uStatusCode == 200 and oResponse.szMediaType == "text/html" \
-      else None
-    );
-    oFavIconURL = oURL.foFromRelativeString("/favicon.ico"); # The default value unless the webpage specifies a different URL
+    oFavIconLinkElementMatch = None;
+    if oResponse.uStatusCode == 200 and (oResponse.sb0MediaType or b"").lower() == b"text/html":
+      try:
+        oFavIconLinkElementMatch = grFavIconLinkElement.search(oResponse.fsGetDecodedAndDecompressedBody());
+      except cProtocolException as oException:
+        oConsole.fOutput(COLOR_WARNING, CHAR_WARNING, COLOR_NORMAL, " Cannot decode page from ", COLOR_INFO, str(oURL), COLOR_NORMAL, ": ", COLOR_INFO, str(oException));
+    oFavIconURL = oURL.foFromRelativeBytesString(b"/favicon.ico");
     if oFavIconLinkElementMatch is not None:
       try:
-        sFavIconURL = str(oFavIconLinkElementMatch.group(1));
-      except:
+        sbFavIconURL = oFavIconLinkElementMatch.group(1).encode("ascii");
+        oFavIconURL = oURL.foFromAbsoluteOrRelativeBytesString(sbFavIconURL);
+      except (UnicodeEncodeError, cProtocolException):
         oConsole.fOutput(
           COLOR_WARNING, CHAR_WARNING,
           " ",
           COLOR_INFO, str(oURL),
-          COLOR_NORMAL, " refers to a non-ascii favicon URL: ",
+          COLOR_NORMAL, " refers to an invalid or non-ASCII favicon URL: ",
           COLOR_INFO, repr(oFavIconLinkElementMatch.group(1)),
           COLOR_WARNING, "!",
         );
-      else:
-        oFavIconURL = oURL.foFromRelativeString(sFavIconURL);
     # See if there is a "/favicon.ico" on the server.
     oConsole.fStatus(
       COLOR_BUSY, CHAR_BUSY, 
@@ -89,8 +103,8 @@ def foGetFavIconURLForHTTPClientsAndURL(aoHTTPClients, oURL):
       COLOR_NORMAL, " to check favicon...",
     );
     try:
-      oResponse = oHTTPClient.fozGetResponseForURL(oFavIconURL);
-    except tcExceptions as oException:
+      oResponse = oHTTPClient.fo0GetResponseForURL(oFavIconURL);
+    except tcException as oException:
       oConsole.fOutput(
         COLOR_WARNING, CHAR_WARNING,
         COLOR_NORMAL, " Cannot retrieve ",

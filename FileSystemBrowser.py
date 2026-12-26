@@ -37,9 +37,8 @@ try:
   from mColorsAndChars import *;
   from mExitCodes import *;
   
-  if __name__ == "__main__":
+  def fMain(aoHTTPClients):
     bDebug = False;
-    aoHTTPClients = [];
     sBaseFolderPath = None;
     sOfflineFolderPath = None;
     nzHTTPRequestTimeoutInSeconds = None;
@@ -69,7 +68,7 @@ try:
           oConsole.fOutput(COLOR_ERROR, CHAR_ERROR, COLOR_NORMAL, " The optional ", COLOR_INFO, "mHTTPClient", COLOR_NORMAL, " module is not available.");
           oConsole.fOutput("  Please download this module before using the ", COLOR_INFO, s0LowerName, COLOR_NORMAL, " argument.");
           sys.exit(guExitCodeBadArgument);
-        aoHTTPClients.append(m0HTTPClient.cHTTPClient(nzTransactionTimeoutInSeconds = nzHTTPRequestTimeoutInSeconds));
+        aoHTTPClients.append(m0HTTPClient.cClient(n0zTransactionTimeoutInSeconds = nzHTTPRequestTimeoutInSeconds));
       elif s0LowerName == "http-proxy":
         if not s0Value:
           oConsole.fOutput(COLOR_ERROR, CHAR_ERROR, COLOR_NORMAL, " Invalid ", COLOR_INFO, s0LowerName, COLOR_NORMAL, " argument:");
@@ -89,13 +88,18 @@ try:
           u0PortNumber = int(tsHostnameAndPortNumber[1]) if len(tsHostnameAndPortNumber) == 2 else None;
         except:
           u0PortNumber = None;
-        if u0PortNumber is None:
+        if not sHostname or u0PortNumber is None or not 1 <= u0PortNumber <= 65535:
           oConsole.fOutput(COLOR_ERROR, CHAR_ERROR, COLOR_NORMAL, " Invalid ", COLOR_INFO, s0LowerName, COLOR_NORMAL, " argument:");
           oConsole.fOutput("  ", COLOR_INFO, s0Value);
           oConsole.fOutput("  You must provide a valid 'hostname:port' value for the http proxy.");
           sys.exit(guExitCodeBadArgument);
-        oProxyServerURL = m0HTTPProtocol.cURL("http", sHostname, u0PortNumber);
-        aoHTTPClients.append(m0HTTPClient.cHTTPClientUsingProxyServer(oProxyServerURL, nzTransactionTimeoutInSeconds = nzHTTPRequestTimeoutInSeconds));
+        try:
+          sbHostname = sHostname.encode("idna");
+          oProxyServerURL = m0HTTPProtocol.cURL.foFromBytesString(b"http://%s:%d/" % (sbHostname, u0PortNumber));
+        except (UnicodeError, m0HTTPProtocol.cInvalidURLException):
+          oConsole.fOutput(COLOR_ERROR, CHAR_ERROR, COLOR_NORMAL, " Invalid proxy hostname: ", COLOR_INFO, sHostname);
+          sys.exit(guExitCodeBadArgument);
+        aoHTTPClients.append(m0HTTPClient.cClientUsingProxyServer(oProxyServerURL, n0zTransactionTimeoutInSeconds = nzHTTPRequestTimeoutInSeconds));
       elif s0LowerName == "http-timeout":
         if not s0Value:
           oConsole.fOutput(COLOR_ERROR, CHAR_ERROR, COLOR_NORMAL, " Invalid ", COLOR_INFO, s0LowerName, COLOR_NORMAL, "argument:");
@@ -269,6 +273,16 @@ try:
       raise;
     oConsole.fOutput(COLOR_OK, CHAR_OK, COLOR_NORMAL, " Done.");
     sys.exit(guExitCodeSuccess);
+
+  if __name__ == "__main__":
+    aoHTTPClients = [];
+    try:
+      fMain(aoHTTPClients);
+    finally:
+      for oHTTPClient in aoHTTPClients:
+        oHTTPClient.fStop();
+      for oHTTPClient in aoHTTPClients:
+        oHTTPClient.fWait();
 except Exception as oException:
   if m0DebugOutput:
     m0DebugOutput.fTerminateWithException(oException, guExitCodeInternalError);
