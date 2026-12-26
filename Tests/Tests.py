@@ -10,4 +10,6 @@ fTestDependencies("--automatically-fix-dependencies" in sys.argv);
 sys.argv = [s for s in sys.argv if s != "--automatically-fix-dependencies"];
 
 from fTestHTTPClients import fTestHTTPClients;
+from fTestOffline import fTestOffline;
 fTestHTTPClients();
+fTestOffline();

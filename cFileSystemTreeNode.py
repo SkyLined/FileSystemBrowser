@@ -5,7 +5,6 @@ import mHTTPProtocol;
 from foConsoleLoader import foConsoleLoader;
 oConsole = foConsoleLoader();
 
-from cMailToURL import cMailToURL;
 from foGetFavIconURLForHTTPClientsAndURL import foGetFavIconURLForHTTPClientsAndURL;
 from mColorsAndChars import *;
 from mIcons import *;
@@ -61,7 +60,11 @@ class cFileSystemTreeNode(cTreeServer.cTreeNode):
         oIconFile = goUnknownIconFile, bOpened = bOpened, bDisabled = bDisabled, bSelected = bSelected);
     oSelf.oFileSystemItem = oFileSystemItem;
     oSelf.oRootFileSystemItem = oRootFileSystemItem or oFileSystemItem;
-    oSelf.sId = os.sep + (oRootFileSystemItem.fsGetRelativePathTo(oFileSystemItem) if oRootFileSystemItem else "");
+    oSelf.sId = os.sep + (
+      oRootFileSystemItem.fsGetRelativePathToDescendant(oFileSystemItem)
+      if oRootFileSystemItem
+      else ""
+    );
   
   def fRefreshTree(oSelf, oTreeServer, aoHTTPClients, bThrowErrors = False, fProgressCallback = None):
     oSelf.fRemoveChildren();
@@ -101,80 +104,89 @@ class cFileSystemTreeNode(cTreeServer.cTreeNode):
           oSelf.sToolTip = "Link file is broken.";
           oIconFile = goBrokenLinkIconFile;
           aoChildFileSystemItems = None;
-        elif o0LNKFileTarget.sPath.startswith("\\"):
-          oSelf.fLinkToURL("file:%s" % o0LNKFileTarget.sPath.replace("\\", "/"));
-          oSelf.sToolTip = o0LNKFileTarget.sPath;
-          oIconFile = goBrokenLinkIconFile;
-          aoChildFileSystemItems = None;
         else:
-          sRelativeTargetPath = oSelf.oRootFileSystemItem.fsGetRelativePathTo(o0LNKFileTarget, bThrowErrors = False);
-          bLinkIsValid = sRelativeTargetPath and o0LNKFileTarget.fbExists();
-          if not bLinkIsValid:
-            oConsole.fOutput(
-              COLOR_WARNING, CHAR_WARNING,
-              COLOR_NORMAL, " Link file ",
-              COLOR_INFO, oSelf.oFileSystemItem.sPath,
-              COLOR_NORMAL,
-              " links to a file or folder outside of the visible tree" if sRelativeTargetPath is None else "a missing file or folder",
-              " (",
-              COLOR_INFO, o0LNKFileTarget.sPath,
-              COLOR_NORMAL, ")!",
-            );
-            oConsole.fStatus(
-              COLOR_BUSY, CHAR_BUSY,
-              COLOR_NORMAL, " Attempting to fix link ...",
-            );
-            # The target could have been moved, so try to figure out what it should be.
-            sPotentialRelativeTargetPath = o0LNKFileTarget.sName;
-            o0PotentialTargetOriginalParent = o0LNKFileTarget.o0Parent;
-            while o0PotentialTargetOriginalParent:
-              o0PotentialTarget = oSelf.oRootFileSystemItem.fo0GetDescendant(sPotentialRelativeTargetPath, bThrowErrors = False);
-              if o0PotentialTarget and o0PotentialTarget.fbExists():
-                sRelativeTargetPath = sPotentialRelativeTargetPath;
-                o0LNKFileTarget = o0PotentialTarget;
-                bLinkIsValid = True;
-                if not fbSetLNKFileTarget(oSelf.oFileSystemItem, o0LNKFileTarget):
-                  oConsole.fOutput(
-                    "  ",
-                    COLOR_ERROR, CHAR_ERROR,
-                    COLOR_NORMAL, " Cannot redirect the link to ",
-                    COLOR_INFO, o0LNKFileTarget.sPath,
-                    COLOR_NORMAL, ".",
-                  );
-                else:
-                  oConsole.fOutput(
-                    "  ",
-                    COLOR_WARNING, CHAR_WARNING,
-                    COLOR_NORMAL, " The link has been redirected to ",
-                    COLOR_INFO, o0LNKFileTarget.sPath,
-                    COLOR_NORMAL, ".",
-                  );
-                break;
-              sPotentialRelativeTargetPath = o0PotentialTargetOriginalParent.sName + os.sep + sPotentialRelativeTargetPath;
-              o0PotentialTargetOriginalParent = o0PotentialTargetOriginalParent.o0Parent;
-            else:
-              oConsole.fOutput(
-                "  ",
-                COLOR_ERROR, CHAR_ERROR,
-                COLOR_NORMAL, " The link cannot be fixed!",
-              );
-          if not bLinkIsValid:
-            oSelf.sToolTip = (
-              "Link target is outside of visible tree." if sRelativeTargetPath is None
-              else "Link target does not exist."
-            );
+          oLNKFileTarget = o0LNKFileTarget;
+          if oLNKFileTarget.sPath.startswith("\\"):
+            oSelf.fLinkToURL("file:%s" % oLNKFileTarget.sPath.replace("\\", "/"));
+            oSelf.sToolTip = oLNKFileTarget.sPath;
             oIconFile = goBrokenLinkIconFile;
             aoChildFileSystemItems = None;
           else:
-            oSelf.sName = oSelf.sName[:-4]; # remove ".lnk";
-            oSelf.sToolTip = "Link to %s" % sRelativeTargetPath;
-            oSelf.fLinkToNodeId(os.sep + sRelativeTargetPath);
-            if o0LNKFileTarget.fbIsFile():
-              oIconFile = goLinkToInternalFileIconFile 
+            s0RelativeTargetPath = oSelf.oRootFileSystemItem.fs0GetRelativePathToDescendant(
+              oLNKFileTarget,
+              bThrowErrors = False,
+            );
+            bLinkIsValid = (
+              s0RelativeTargetPath is not None
+              and oLNKFileTarget.fbExists()
+            );
+            if not bLinkIsValid:
+              oConsole.fOutput(
+                COLOR_WARNING, CHAR_WARNING,
+                COLOR_NORMAL, " Link file ",
+                COLOR_INFO, oSelf.oFileSystemItem.sPath,
+                COLOR_NORMAL,
+                " links to a file or folder outside of the visible tree" if s0RelativeTargetPath is None else "a missing file or folder",
+                " (",
+                COLOR_INFO, oLNKFileTarget.sPath,
+                COLOR_NORMAL, ")!",
+              );
+              oConsole.fStatus(
+                COLOR_BUSY, CHAR_BUSY,
+                COLOR_NORMAL, " Attempting to fix link ...",
+              );
+              # The target could have been moved, so try to figure out what it should be.
+              sPotentialRelativeTargetPath = oLNKFileTarget.sName;
+              o0PotentialTargetOriginalParent = oLNKFileTarget.o0Parent;
+              while o0PotentialTargetOriginalParent:
+                o0PotentialTarget = oSelf.oRootFileSystemItem.fo0GetDescendant(sPotentialRelativeTargetPath, bThrowErrors = False);
+                if o0PotentialTarget and o0PotentialTarget.fbExists():
+                  s0RelativeTargetPath = sPotentialRelativeTargetPath;
+                  oLNKFileTarget = o0PotentialTarget;
+                  bLinkIsValid = True;
+                  if not fbSetLNKFileTarget(oSelf.oFileSystemItem, oLNKFileTarget):
+                    oConsole.fOutput(
+                      "  ",
+                      COLOR_ERROR, CHAR_ERROR,
+                      COLOR_NORMAL, " Cannot redirect the link to ",
+                      COLOR_INFO, oLNKFileTarget.sPath,
+                      COLOR_NORMAL, ".",
+                    );
+                  else:
+                    oConsole.fOutput(
+                      "  ",
+                      COLOR_WARNING, CHAR_WARNING,
+                      COLOR_NORMAL, " The link has been redirected to ",
+                      COLOR_INFO, oLNKFileTarget.sPath,
+                      COLOR_NORMAL, ".",
+                    );
+                  break;
+                sPotentialRelativeTargetPath = o0PotentialTargetOriginalParent.sName + os.sep + sPotentialRelativeTargetPath;
+                o0PotentialTargetOriginalParent = o0PotentialTargetOriginalParent.o0Parent;
+              else:
+                oConsole.fOutput(
+                  "  ",
+                  COLOR_ERROR, CHAR_ERROR,
+                  COLOR_NORMAL, " The link cannot be fixed!",
+                );
+            if not bLinkIsValid:
+              oSelf.sToolTip = (
+                "Link target is outside of visible tree." if s0RelativeTargetPath is None
+                else "Link target does not exist."
+              );
+              oIconFile = goBrokenLinkIconFile;
               aoChildFileSystemItems = None;
             else:
-              oIconFile = goLinkToInternalFolderIconFile;
-              aoChildFileSystemItems = [];
+              sRelativeTargetPath = s0RelativeTargetPath;
+              oSelf.sName = oSelf.sName[:-4]; # remove ".lnk";
+              oSelf.sToolTip = "Link to %s" % sRelativeTargetPath;
+              oSelf.fLinkToNodeId(os.sep + sRelativeTargetPath);
+              if oLNKFileTarget.fbIsFile():
+                oIconFile = goLinkToInternalFileIconFile
+                aoChildFileSystemItems = None;
+              else:
+                oIconFile = goLinkToInternalFolderIconFile;
+                aoChildFileSystemItems = [];
       elif s0Extension.lower() == "url":
         o0URLFileTarget = fo0GetLNKFileTargetURL(oSelf.oFileSystemItem);
         if o0URLFileTarget is None:
@@ -258,12 +270,11 @@ class cFileSystemTreeNode(cTreeServer.cTreeNode):
           oSelf.xData = sFileData;
         else:
           if oSelf.oRootFileSystemItem != oSelf.oFileSystemItem:
-            sRelativePath = oSelf.oRootFileSystemItem.fsGetRelativePathTo( \
-                oSelf.oFileSystemItem, bThrowErrors = bThrowErrors);
+            sRelativePath = oSelf.oRootFileSystemItem.fsGetRelativePathToDescendant(oSelf.oFileSystemItem);
           else:
             sRelativePath = oSelf.oRootFileSystemItem.sName;
           sRelativeURL = "files/%s" % sRelativePath.replace(os.sep, "/");
-          oTreeServer.doFile_by_sRelativeURL[sRelativeURL] = oSelf.oFileSystemItem;
+          oTreeServer.doFile_by_sRelativeURL["/" + sRelativeURL] = oSelf.oFileSystemItem;
           oSelf.sType = gdsNodeType_by_sMediaTypeType.get(sb0MediaTypeType, "iframe");
           oSelf.xData = sRelativeURL;
         aoChildFileSystemItems = None;

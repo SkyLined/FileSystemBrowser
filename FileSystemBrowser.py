@@ -130,7 +130,10 @@ try:
         else:
           sBaseFolderPath = sArgument;
     
-    oRootFolderFileSystemItem = cFileSystemItem(sBaseFolderPath or os.getcwd());
+    oRootFolderFileSystemItem = cFileSystemItem(
+      sBaseFolderPath or os.getcwd(),
+      bParseZipFiles = True,
+    );
     if not oRootFolderFileSystemItem.fbIsFolder(bThrowErrors = bDebug):
       oConsole.fOutput(COLOR_ERROR, CHAR_ERROR, COLOR_NORMAL, " Root folder ", COLOR_INFO, oRootFolderFileSystemItem.sPath, COLOR_NORMAL, " is not a folder");
       sys.exit(guExitCodeBadArgument);
@@ -149,7 +152,10 @@ try:
       oConsole.fOutput(COLOR_OK, CHAR_OK, COLOR_NORMAL, " Folder tree complete for ", COLOR_INFO, oRootFolderFileSystemItem.sPath, COLOR_NORMAL, ".");
       oTreeServer.fMakeStatic();
       if sOfflineFolderPath is not None:
-        oOfflineFolder = cFileSystemItem(sOfflineFolderPath);
+        oOfflineFolder = cFileSystemItem(
+          sOfflineFolderPath,
+          bParseZipFiles = True,
+        );
     #    if oOfflineFolder.fbIsFolder(bThrowErrors = bDebug):
     #      print "* Cleaning offline folder %s..." % oOfflineFolder.sPath;
     #      if not oOfflineFolder.fbDeleteDescendants(bThrowErrors = bDebug):
@@ -168,7 +174,7 @@ try:
           oConsole.fStatus(COLOR_BUSY, CHAR_BUSY, COLOR_NORMAL, " Reading existing offline files in ", COLOR_INFO, oOfflineFolder.sPath, COLOR_NORMAL, "...");
           aoDescendants = oOfflineFolder.fa0oGetDescendants(bThrowErrors = bDebug) or [];
           for oDescendant in aoDescendants:
-            sRelativePath = oOfflineFolder.fsGetRelativePathTo(oDescendant.sPath, bThrowErrors = bDebug);
+            sRelativePath = oOfflineFolder.fsGetRelativePathToDescendant(oDescendant);
             doExistingOfflineFileOrFolder_by_sRelativePath[sRelativePath] = oDescendant;
           oConsole.fStatus(COLOR_BUSY, CHAR_BUSY, COLOR_NORMAL, " Updating offline files in ", COLOR_INFO, oOfflineFolder.sPath, COLOR_NORMAL, "...");
         else:
@@ -180,15 +186,17 @@ try:
         fConsoleOutputOrStatus = oConsole.fOutput if bDebug else oConsole.fStatus;
         for sRelativePath in sorted(asExistingAndNewOfflineFileRelativePaths, key=lambda sString: sString.lower()):
           xOfflineFileOrData = dxOfflineFileOrData_by_sRelativePath.get(sRelativePath);
-          assert isinstance(xOfflineFileOrData, (cFileSystemItem, str)), \
-              "dxOfflineFileOrData_by_sRelativePath[%s] == %s, expected cFileSystemItem instance or str" % (
+          assert isinstance(xOfflineFileOrData, (cFileSystemItem, str, type(None))), \
+              "dxOfflineFileOrData_by_sRelativePath[%s] == %s, expected cFileSystemItem, str or None" % (
                 repr(sRelativePath),
                 repr(xOfflineFileOrData),
               );
           if isinstance(xOfflineFileOrData, cFileSystemItem):
             sb0Data = xOfflineFileOrData.fsb0Read(bThrowErrors = bDebug);
-          else:
+          elif xOfflineFileOrData is not None:
             sb0Data = bytes(ord(sByte) for sByte in xOfflineFileOrData);
+          else:
+            sb0Data = None;
           oExistingOfflineFileOrFolder = doExistingOfflineFileOrFolder_by_sRelativePath.get(sRelativePath);
           if oExistingOfflineFileOrFolder:
             if oExistingOfflineFileOrFolder.fbIsFolder(bThrowErrors = bDebug):
@@ -219,7 +227,7 @@ try:
                 if not oExistingOfflineFileOrFolder.fbDelete(bThrowErrors = bDebug):
                   oConsole.fOutput(COLOR_ERROR, CHAR_ERROR, COLOR_NORMAL, " Cannot delete file ", COLOR_INFO, oExistingOfflineFileOrFolder.sPath, COLOR_NORMAL, "!");
                   sys.exit(guExitCodeCannotWriteToFileSystem);
-            elif oExistingOfflineFileOrFolder.fs0bRead(bThrowErrors = bDebug) == sb0Data:
+            elif oExistingOfflineFileOrFolder.fsb0Read(bThrowErrors = bDebug) == sb0Data:
               if bDebug:
                 fConsoleOutputOrStatus("  ", CHAR_LIST, " Keeping ", COLOR_INFO, sRelativePath, COLOR_NORMAL, " (file was not modified)");
             else:
