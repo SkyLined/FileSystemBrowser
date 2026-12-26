@@ -77,7 +77,7 @@ while asQueuedProductDetailsJSONFilePaths:
       COLOR_NORMAL, " Downloading ",
       COLOR_HILITE, sProductName,
       COLOR_NORMAL, " from ",
-      COLOR_HILITE + CONSOLE_UNDERLINE, sProductZipURL, 
+      COLOR_HILITE + CONSOLE_UNDERLINE, sProductZipURL,
       COLOR_NORMAL, "...",
     );
     oResponse = urllib.request.urlopen(sProductZipURL);
