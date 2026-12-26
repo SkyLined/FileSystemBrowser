@@ -11,22 +11,30 @@ def faxListOutput(
   uNonImportantDataColor = COLOR_DIM,
   uNormalColor = COLOR_NORMAL, \
 ):
-  asData = [str(x) for x in asData];
-  asImportantData = (
-    a0sImportantData if a0sImportantData is not None
-    else asData
-  );
+  assert len(asData) > 0, \
+      "faxListOutput requires at least one data item to output!";
+  for s in asData:
+    assert isinstance(s, str), "asData must contain only string found %s:%s" % (type(s), s);
+  if a0sImportantData is not None:
+    for s in a0sImportantData:
+      assert isinstance(s, str), "a0sImportantData must contain only string found %s:%s" % (type(s), s);
 
-  def faxColoredData(sData):
-    return [uImportantDataColor if sData in asImportantData else uNonImportantDataColor, sData];
-  
+  def faxPotentiallyColoredData(sData):
+    if a0sImportantData is None or sData in a0sImportantData:
+      return [uImportantDataColor, sData, uNormalColor];
+    return [uNonImportantDataColor, sData, uNormalColor];
+
   if len(asData) == 1:
-    asOutput = [faxColoredData(asData[0]), uNormalColor];
+    axOutput = faxPotentiallyColoredData(asData[0]);
   elif len(asData) == 2:
-    asOutput = [faxColoredData(asData[0]), uNormalColor, " %s " % sAndOr, faxColoredData(asData[1]), uNormalColor];
+    axOutput = (
+      faxPotentiallyColoredData(asData[0]) +
+      [" %s " % sAndOr] +
+      faxPotentiallyColoredData(asData[1])
+    );
   else:
-    asOutput = [];
+    axOutput = [];
     for sData in asData[:-1]:
-      asOutput += [faxColoredData(sData), uNormalColor, ", "];
-    asOutput += ["and ", faxColoredData(asData[-1]), uNormalColor];
-  return asOutput;
+      axOutput += faxPotentiallyColoredData(sData) + [", "];
+    axOutput += ["%s " % sAndOr] + faxPotentiallyColoredData(asData[-1]);
+  return axOutput;

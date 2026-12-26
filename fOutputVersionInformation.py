@@ -20,7 +20,7 @@ oConsole = foConsoleLoader();
 try:
   from fOutputLogo import fOutputLogo as f0OutputLogo;
 except ModuleNotFoundError as oException:
-  if oException.args[0] != "No module named 'fOutputLogo'":
+  if oException.name != "fOutputLogo":
     raise;
   f0OutputLogo = None;
 
@@ -184,7 +184,7 @@ def fOutputVersionInformation(bCheckForUpdates, bShowInstallationFolders, dsAddi
       );
     
     oConsole.fOutput("│ (", CONSOLE_UNDERLINE, "Underlined", COLOR_NORMAL, " modules are covered by a license installed on this system.)");
-    
+
     oConsole.fOutput(
       COLOR_NORMAL, "└", sPadding = "─",
     );

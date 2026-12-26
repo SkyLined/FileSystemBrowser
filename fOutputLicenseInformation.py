@@ -12,7 +12,7 @@ oConsole = foConsoleLoader();
 try:
   from fOutputLogo import fOutputLogo as f0OutputLogo;
 except ModuleNotFoundError as oException:
-  if oException.args[0] != "No module named 'fOutputLogo'":
+  if oException.name != "fOutputLogo":
     raise;
   f0OutputLogo = None;
 

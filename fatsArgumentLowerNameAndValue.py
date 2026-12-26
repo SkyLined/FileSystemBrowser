@@ -132,7 +132,7 @@ def fatsArgumentLowerNameAndValue(f0dsGetAdditionalVersionByName = None):
             COLOR_INFO, sPath,
             COLOR_NORMAL, ":",
           );
-          for oLicense in faoGetLicensesFromFile(sPath):
+          for oLicense in aoLoadedLicenses:
             oLicense.fWriteToRegistry();
             oConsole.fOutput(
               "  ",
@@ -155,7 +155,10 @@ def fatsArgumentLowerNameAndValue(f0dsGetAdditionalVersionByName = None):
         sb0ArgumentsFileContent = oArgumentsFile.fsb0Read(bThrowErrors = False);
         if sb0ArgumentsFileContent is None:
           fExitWithBadArgumentValue(sLowerName, "File %s cannot be read." % oArgumentsFile.sPath);
-        sArgumentsFileContent = str(sb0ArgumentsFileContent, "utf-8");
+        try:
+          sArgumentsFileContent = str(sb0ArgumentsFileContent, "utf-8");
+        except UnicodeDecodeError:
+          fExitWithBadArgumentValue(sLowerName, "File %s does not contain valid UTF-8 encoded text." % oArgumentsFile.sPath);
         asArguments = [
           os.path.expandvars(sStrippedArgumentFileLine) for sStrippedArgumentFileLine in [
             sArgumentFileLine.strip() for sArgumentFileLine in sArgumentsFileContent.split("\n")
@@ -167,5 +170,5 @@ def fatsArgumentLowerNameAndValue(f0dsGetAdditionalVersionByName = None):
       atsArgumentNameAndValue.append((sArgument, None, sArgument));
   while len(asArguments) > 0:
     sArgument = asArguments.pop(0);
-    atsArgumentNameAndValue.append((sArgument, None, None));
+    atsArgumentNameAndValue.append((sArgument, None, sArgument));
   return atsArgumentNameAndValue;
