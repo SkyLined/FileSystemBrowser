@@ -170,5 +170,5 @@ def fatsArgumentLowerNameAndValue(f0dsGetAdditionalVersionByName = None):
       atsArgumentNameAndValue.append((sArgument, None, sArgument));
   while len(asArguments) > 0:
     sArgument = asArguments.pop(0);
-    atsArgumentNameAndValue.append((sArgument, None, sArgument));
+    atsArgumentNameAndValue.append((sArgument, None, None));
   return atsArgumentNameAndValue;
