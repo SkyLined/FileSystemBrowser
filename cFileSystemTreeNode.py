@@ -270,7 +270,9 @@ class cFileSystemTreeNode(cTreeServer.cTreeNode):
           oSelf.xData = sFileData;
         else:
           if oSelf.oRootFileSystemItem != oSelf.oFileSystemItem:
-            sRelativePath = oSelf.oRootFileSystemItem.fsGetRelativePathToDescendant(oSelf.oFileSystemItem);
+            sRelativePath = oSelf.oRootFileSystemItem.fsGetRelativePathToDescendant(
+              oSelf.oFileSystemItem
+            );
           else:
             sRelativePath = oSelf.oRootFileSystemItem.sName;
           sRelativeURL = "files/%s" % sRelativePath.replace(os.sep, "/");
