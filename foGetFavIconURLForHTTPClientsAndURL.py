@@ -45,14 +45,14 @@ def foGetFavIconURLForHTTPClientsAndURL(aoHTTPClients, oURL):
     return None;
   for oHTTPClient in aoHTTPClients:
     # Load the page and see if there is a <link ... rel="icon" ... href="..."> element in it.
-    oProxyServerURL = oHTTPClient.fo0GetProxyServerURLForURL(oURL);
+    o0ProxyServerURL = oHTTPClient.fo0GetProxyServerURLForURL(oURL);
     oConsole.fStatus(*(
       ["Requesting ", COLOR_INFO, str(oURL), COLOR_NORMAL] +
-      ([" through ", COLOR_INFO, str(oProxyServerURL), COLOR_NORMAL] if oProxyServerURL else []) +
+      ([" through ", COLOR_INFO, str(o0ProxyServerURL), COLOR_NORMAL] if o0ProxyServerURL else []) +
       [" to look for favicon..."]
     ));
     try:
-      oResponse = oHTTPClient.fo0GetResponseForURL(oURL);
+      o0Response = oHTTPClient.fo0GetResponseForURL(oURL);
     except tcException as oException:
       if gbDebug:
         oConsole.fOutput(
@@ -61,15 +61,16 @@ def foGetFavIconURLForHTTPClientsAndURL(aoHTTPClients, oURL):
           COLOR_INFO, str(oURL),
           [
             COLOR_NORMAL, " through ",
-            COLOR_INFO, str(oProxyServerURL),
-          ] if oProxyServerURL else [],
+            COLOR_INFO, str(o0ProxyServerURL),
+          ] if o0ProxyServerURL else [],
           COLOR_NORMAL, " failed: ",
           COLOR_INFO, str(oException),
           COLOR_NORMAL, "!",
         );
       continue; # This HTTP client cannot retreive the page; try the next client.
-    assert oResponse is not None, \
-        "HTTP Response should not be None!"; # This can only happen if the client is stopping and we control the client and should not have stopped it.
+    assert o0Response is not None, \
+        "HTTP client failed to generate a response!"; # This can only happen if the client is stopping and we control the client and should not have stopped it.
+    oResponse = o0Response;
     # See if there is a "/favicon.ico" on the server.
     oFavIconLinkElementMatch = None;
     if oResponse.uStatusCode == 200 and (oResponse.sb0MediaType or b"").lower() == b"text/html":
@@ -98,12 +99,12 @@ def foGetFavIconURLForHTTPClientsAndURL(aoHTTPClients, oURL):
       COLOR_INFO, str(oFavIconURL),
       [
         COLOR_NORMAL, " through ",
-        COLOR_INFO, str(oProxyServerURL),
-      ] if oProxyServerURL else [],
+        COLOR_INFO, str(o0ProxyServerURL),
+      ] if o0ProxyServerURL else [],
       COLOR_NORMAL, " to check favicon...",
     );
     try:
-      oResponse = oHTTPClient.fo0GetResponseForURL(oFavIconURL);
+      o0Response = oHTTPClient.fo0GetResponseForURL(oFavIconURL);
     except tcException as oException:
       oConsole.fOutput(
         COLOR_WARNING, CHAR_WARNING,
@@ -111,15 +112,16 @@ def foGetFavIconURLForHTTPClientsAndURL(aoHTTPClients, oURL):
         COLOR_INFO, str(oURL),
         [
           COLOR_NORMAL, " through ",
-          COLOR_INFO, str(oProxyServerURL),
-        ] if oProxyServerURL else [],
+          COLOR_INFO, str(o0ProxyServerURL),
+        ] if o0ProxyServerURL else [],
         COLOR_NORMAL, ": ",
         COLOR_INFO, str(oException),
         COLOR_NORMAL, "!",
       );
       return None;
-    assert oResponse is not None, \
-        "HTTP Response should not be None!"; # This can only happen if the client is stopping and we control the client and should not have stopped it.
+    assert o0Response is not None, \
+        "HTTP client failed to generate a response!"; # This can only happen if the client is stopping and we control the client and should not have stopped it.
+    oResponse = o0Response;
     if oResponse.uStatusCode != 200:
       oConsole.fOutput(
         COLOR_WARNING, CHAR_WARNING,

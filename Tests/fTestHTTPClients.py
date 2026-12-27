@@ -1,5 +1,6 @@
 import http.server, os, runpy, sys, tempfile, threading, urllib.parse;
-from unittest.mock import patch;
+from types import SimpleNamespace;
+from unittest.mock import Mock, patch;
 
 import mFileSystemItem, mHTTPClient;
 from mHTTPClient import cClientException;
@@ -84,6 +85,17 @@ def fTestHTTPClients():
     finally:
       oClient.fStop();
       assert oClient.fbWait(5), "HTTP client did not stop";
+
+    oFailingIconClient = Mock();
+    oFailingIconClient.fo0GetProxyServerURLForURL.return_value = oProxyURL;
+    oFailingIconClient.fo0GetResponseForURL.side_effect = [
+      SimpleNamespace(uStatusCode = 404),
+      cClientException("expected favicon failure", dxDetails = {}),
+    ];
+    assert foGetFavIconURLForHTTPClientsAndURL(
+      [oFailingIconClient], cURL.foFromBytesString(sbBaseURL + b"/page"),
+    ) is None;
+    assert oFailingIconClient.fo0GetResponseForURL.call_count == 2;
   finally:
     oServer.shutdown();
     oServer.server_close();
